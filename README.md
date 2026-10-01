@@ -18,6 +18,21 @@ npm run format        # Prettier (escribe)
 npm run format:check  # Prettier (verifica)
 ```
 
+## Skills de IA
+
+El proyecto usa skills para agentes de IA (Claude Code, etc.), registradas en `skills-lock.json`. Los archivos se instalan en `.agents/skills/`, que está en el `.gitignore`, así que hay que restaurarlas después de clonar:
+
+```bash
+npx skills experimental_install   # Restaura las skills desde skills-lock.json (experimental)
+```
+
+Para agregar una skill nueva (actualiza `skills-lock.json`):
+
+```bash
+npx skills add <owner>/<repo>     # ej. npx skills add dammyjay93/interface-design
+npx skills list                   # Lista las skills instaladas
+```
+
 ## Estructura
 
 ```
