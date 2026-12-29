@@ -49,7 +49,7 @@ export async function signIn({
 
 export async function signInWithGoogle(): Promise<Session> {
   await wait();
-  const email = "lucia.ramos@gmail.com";
+  const email = "lucia.google@demo.com";
   return findAccount(email)?.session ?? mockSession(email);
 }
 
