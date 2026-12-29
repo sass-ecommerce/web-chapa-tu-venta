@@ -10,6 +10,7 @@ Web de Chapa Tu Venta construida con Next.js 16 (App Router), React 19, TypeScri
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev           # Servidor de desarrollo (http://localhost:3000)
 npm run build         # Build de producción
 npm run start         # Servidor de producción
@@ -17,6 +18,16 @@ npm run lint          # ESLint
 npm run format        # Prettier (escribe)
 npm run format:check  # Prettier (verifica)
 ```
+
+## Inicio de sesión
+
+Usa el mismo user pool de Cognito que la app, con su propio app client (`ctv-web-client-<env>`, en `ctv-infraestructura-aws`). Amplify corre en el navegador y guarda la sesión en cookies:
+
+- `proxy.ts`: sin sesión, las páginas del panel llevan a `/sign-in`. También define qué scripts pueden correr (Content-Security-Policy).
+- `app/api/admin/[...path]`: lleva las llamadas a `/admin` de la API única y les agrega el token. Quien valida el token es la API.
+- `/auth/callback`: vuelta del login con Google. Cada dirección nueva del panel se agrega antes en el app client.
+
+Usuario y tienda usan la API; productos, categorías y colecciones siguen con datos de prueba (`lib/mocks/`).
 
 ## Skills de IA
 

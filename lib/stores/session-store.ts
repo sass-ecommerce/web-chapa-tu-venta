@@ -1,31 +1,29 @@
-import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
-import type { Session } from "@/lib/types/session";
+import type { Session, SessionUser } from "@/lib/types/session";
 
 interface SessionState {
+  /** loading hasta saber si alguien inició sesión en este navegador. */
+  status: "loading" | "ready" | "error";
   session: Session | null;
-  setSession: (session: Session) => void;
-  clearSession: () => void;
+  setStatus: (status: SessionState["status"]) => void;
+  setSession: (session: Session | null) => void;
+  setUser: (user: SessionUser) => void;
 }
 
-/** Sesión simulada: no protege nada. La reemplaza Cognito al conectar el login. */
-export const useSessionStore = create<SessionState>()(
-  persist(
-    (set) => ({
-      session: null,
-      setSession: (session) => set({ session }),
-      clearSession: () => set({ session: null }),
-    }),
-    { name: "ctv-panel-session" },
-  ),
-);
+/**
+ * Los datos de quien inició sesión, solo en memoria. Lo que da acceso son las
+ * cookies de Amplify, y quien lo comprueba es la API.
+ */
+export const useSessionStore = create<SessionState>()((set) => ({
+  status: "loading",
+  session: null,
+  setStatus: (status) => set({ status }),
+  setSession: (session) => set({ status: "ready", session }),
+  setUser: (user) =>
+    set((state) => ({ session: state.session && { ...state.session, user } })),
+}));
 
-/** false en el servidor y hasta leer la sesión guardada en el navegador. */
+/** false en el servidor y hasta saber si hay una sesión. */
 export const useSessionReady = () =>
-  useSyncExternalStore(
-    (onChange) => useSessionStore.persist.onFinishHydration(onChange),
-    () => useSessionStore.persist.hasHydrated(),
-    () => false,
-  );
+  useSessionStore((state) => state.status === "ready");

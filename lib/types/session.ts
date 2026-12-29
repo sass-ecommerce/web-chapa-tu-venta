@@ -13,6 +13,8 @@ export interface Tenant {
 }
 
 export interface Session {
+  /** El sub de Cognito. */
+  id: string;
   user: SessionUser;
   /** null hasta que registra su tienda. */
   tenant: Tenant | null;

@@ -6,6 +6,7 @@ import { Menu } from "lucide-react";
 
 import { PanelNav } from "@/components/panel/panel-nav";
 import { Logo } from "@/components/shared/logo";
+import { SessionError } from "@/components/shared/session-error";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,21 +16,28 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useSessionReady, useSessionStore } from "@/lib/stores/session-store";
+import { useSessionStore } from "@/lib/stores/session-store";
 
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const ready = useSessionReady();
-  const session = useSessionStore((state) => state.session);
+  const { status, session } = useSessionStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (ready && !session?.tenant) {
+    if (status === "ready" && !session?.tenant) {
       router.replace(session ? "/register-store" : "/sign-in");
     }
-  }, [ready, session, router]);
+  }, [status, session, router]);
 
-  if (!ready || !session?.tenant) {
+  if (status === "error") {
+    return (
+      <main className="mx-auto grid min-h-svh max-w-lg content-center px-4">
+        <SessionError />
+      </main>
+    );
+  }
+
+  if (!session?.tenant) {
     return (
       <div className="grid min-h-svh place-items-center" role="status">
         <Logo className="animate-pulse" />

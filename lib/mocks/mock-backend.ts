@@ -4,12 +4,14 @@ import {
   type MockCollection,
 } from "@/lib/mocks/mock-collections";
 import { mockProducts } from "@/lib/mocks/mock-products";
-import { DEMO_TENANT_ID, MOCK_EMAILS } from "@/lib/mocks/mock-session";
 import { useSessionStore } from "@/lib/stores/session-store";
 import type { Category } from "@/lib/types/category";
 import type { Product } from "@/lib/types/product";
 
 const LATENCY_MS = 450;
+
+/** Los datos de prueba son de esta tienda; las demás empiezan vacías. */
+const DEMO_TENANT_ID = "4957d419-0000-4000-8000-000000000001";
 
 export interface MockDb {
   products: Product[];
@@ -41,8 +43,5 @@ const stores: Record<string, MockDb> = { [DEMO_TENANT_ID]: demoStore };
 export async function mockRequest<T>(resolve: (db: MockDb) => T): Promise<T> {
   await new Promise((done) => setTimeout(done, LATENCY_MS));
   const { session } = useSessionStore.getState();
-  if (session?.user.email === MOCK_EMAILS.failingStore) {
-    throw new Error("No pudimos conectar con el servidor.");
-  }
   return resolve((stores[session?.tenant?.id ?? ""] ??= createEmptyStore()));
 }
