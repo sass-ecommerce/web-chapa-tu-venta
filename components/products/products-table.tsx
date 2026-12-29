@@ -15,7 +15,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Product } from "@/lib/types/product";
-import { formatDay } from "@/lib/utils/format";
 
 export function ProductsTable({
   products,
@@ -55,7 +54,6 @@ export function ProductsTable({
             </TableHead>
             <TableHead className="w-40">Precio</TableHead>
             <TableHead className="w-28">Estado</TableHead>
-            <TableHead className="hidden w-24 xl:table-cell">Creado</TableHead>
             <TableHead className="w-14">
               <span className="sr-only">Acciones</span>
             </TableHead>
@@ -108,9 +106,6 @@ export function ProductsTable({
                 </TableCell>
                 <TableCell>
                   <ProductStatus isActive={product.isActive} />
-                </TableCell>
-                <TableCell className="text-muted-foreground hidden text-xs tabular-nums xl:table-cell">
-                  {product.createdAt && formatDay(product.createdAt)}
                 </TableCell>
                 <TableCell>{renderActions(product)}</TableCell>
               </TableRow>

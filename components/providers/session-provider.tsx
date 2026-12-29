@@ -1,14 +1,28 @@
 "use client";
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { getSignedInUserId } from "@/lib/api/session";
 import { useRestoreSession } from "@/lib/hooks/use-restore-session";
+import { useProductsStore } from "@/lib/stores/products-store";
 import { useSessionStore } from "@/lib/stores/session-store";
 
 /** Carga la sesión al abrir el panel y la revisa al volver a la pestaña. */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const restore = useRestoreSession();
+  const queryClient = useQueryClient();
+
+  // Si sale o entra otra persona, no debe ver los datos de la anterior.
+  useEffect(
+    () =>
+      useSessionStore.subscribe(({ session }, { session: previous }) => {
+        if (!previous || session?.id === previous.id) return;
+        queryClient.clear();
+        useProductsStore.getState().clearFilters();
+      }),
+    [queryClient],
+  );
 
   useEffect(() => {
     void restore();

@@ -24,6 +24,7 @@ import { ImageOff, ImagePlus, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { UPLOADS_ENABLED } from "@/lib/api/uploads";
 import { MAX_PRODUCT_PHOTOS, PHOTO_TYPES } from "@/lib/config/constants";
 import type { ProductFormPhoto } from "@/lib/utils/product-form";
 import { cn } from "@/lib/utils/utils";
@@ -113,7 +114,7 @@ export function PhotosField({
     }
   };
 
-  const full = photos.length >= MAX_PRODUCT_PHOTOS;
+  const canAdd = UPLOADS_ENABLED && photos.length < MAX_PRODUCT_PHOTOS;
 
   return (
     <div
@@ -121,7 +122,7 @@ export function PhotosField({
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
-        setDropping(!disabled);
+        setDropping(UPLOADS_ENABLED && !disabled);
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -132,7 +133,8 @@ export function PhotosField({
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
         setDropping(false);
-        if (!disabled) addFiles([...event.dataTransfer.files]);
+        if (UPLOADS_ENABLED && !disabled)
+          addFiles([...event.dataTransfer.files]);
       }}
     >
       <input
@@ -187,7 +189,7 @@ export function PhotosField({
                 onMakeCover={() => move(index, 0)}
               />
             ))}
-            {!full && (
+            {canAdd && (
               <li className={cn(photos.length === 0 && "col-span-full")}>
                 <button
                   type="button"

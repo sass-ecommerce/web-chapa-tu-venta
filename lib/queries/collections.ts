@@ -14,8 +14,8 @@ import {
   getCollections,
   removeCollectionProducts,
   updateCollection,
-  uploadCollectionCover,
 } from "@/lib/api/collections";
+import { uploadPhoto } from "@/lib/api/uploads";
 import { PRODUCTS_PAGE_SIZE } from "@/lib/config/constants";
 import { refresh } from "@/lib/queries/refresh";
 import type { CollectionPatch } from "@/lib/types/collection";
@@ -66,7 +66,9 @@ const saveChanges = async (
   patch: CollectionPatch,
   cover: CoverChange,
 ) => {
-  const coverImageKey = cover ? await uploadCollectionCover(id, cover) : cover;
+  const coverImageKey = cover
+    ? await uploadPhoto("collections", id, cover)
+    : cover;
   await updateCollection(id, { ...patch, coverImageKey });
 };
 

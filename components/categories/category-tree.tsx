@@ -157,7 +157,7 @@ function CategoryNode({
           toast.success("Nombre actualizado");
           clearDraft();
         },
-        onError: () => toast.error("No se pudo guardar. Inténtalo de nuevo."),
+        onError: ({ message }) => toast.error(message),
       },
     );
   };

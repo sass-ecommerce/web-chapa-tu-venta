@@ -1,15 +1,10 @@
-/** Mismo formato que /admin/categories (lambda-categories-v1). */
 export interface Category {
   id: string;
-  tenantId: string;
+  /** null en las del primer nivel. */
   parentId: string | null;
-  type: "BASE" | "CHILDREN";
   name: string;
   slug: string;
   childrenCount: number;
-  createdAt: string;
-  updatedAt: string | null;
-  deletedAt: string | null;
 }
 
 /** Lo que acepta POST /admin/categories. */

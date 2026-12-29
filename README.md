@@ -27,7 +27,7 @@ Usa el mismo user pool de Cognito que la app, con su propio app client (`ctv-web
 - `app/api/admin/[...path]`: lleva las llamadas a `/admin` de la API única y les agrega el token. Quien valida el token es la API.
 - `/auth/callback`: vuelta del login con Google. Cada dirección nueva del panel se agrega antes en el app client.
 
-Usuario y tienda usan la API; productos, categorías y colecciones siguen con datos de prueba (`lib/mocks/`).
+Todas las pantallas usan la API (`lib/api/`). Falta la subida de fotos, portadas y logo: por ahora se hace desde la app (`lib/api/uploads.ts`).
 
 ## Skills de IA
 

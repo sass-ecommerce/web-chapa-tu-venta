@@ -36,7 +36,7 @@ export function CollectionDialogs({
         clearSelected();
         onDeleted?.();
       },
-      onError: () => toast.error("No se pudo eliminar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   return (

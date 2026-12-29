@@ -51,7 +51,7 @@ export function ProductActions({
               ? "Producto visible en tu tienda"
               : "Producto pausado: ya no se muestra en tu tienda",
           ),
-        onError: () => toast.error("No se pudo guardar. Inténtalo de nuevo."),
+        onError: ({ message }) => toast.error(message),
       },
     );
   };

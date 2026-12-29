@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { UPLOADS_ENABLED } from "@/lib/api/uploads";
 import { MAX_PRODUCT_PHOTOS } from "@/lib/config/constants";
 import { useLeaveGuard } from "@/lib/hooks/use-leave-guard";
 import { useCategories } from "@/lib/queries/categories";
@@ -92,8 +93,8 @@ export function ProductForm({ product }: { product?: Product }) {
             toast.success("Cambios guardados");
             guard.leave(() => router.replace(`/products/${product.id}`));
           },
-          onError: () =>
-            toast.error("No se pudo guardar. Tus cambios siguen aquí."),
+          onError: ({ message }) =>
+            toast.error(message, { description: "Tus cambios siguen aquí." }),
         },
       );
       return;
@@ -111,8 +112,7 @@ export function ProductForm({ product }: { product?: Product }) {
           router.replace(`/products/${id}${photosFailed ? "/edit" : ""}`),
         );
       },
-      onError: () =>
-        toast.error("No se pudo crear el producto. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
   };
 
@@ -238,7 +238,11 @@ export function ProductForm({ product }: { product?: Product }) {
 
           <FormSection
             title="Fotos"
-            hint={`${values.photos.length} de ${MAX_PRODUCT_PHOTOS}. La primera es la portada; arrástralas para ordenarlas.`}
+            hint={
+              UPLOADS_ENABLED
+                ? `${values.photos.length} de ${MAX_PRODUCT_PHOTOS}. La primera es la portada; arrástralas para ordenarlas.`
+                : `Por ahora, las fotos se agregan desde la app.${values.photos.length > 0 ? " Aquí puedes ordenarlas o quitarlas." : ""}`
+            }
             changed={changed("images")}
           >
             <form.Field name="photos">

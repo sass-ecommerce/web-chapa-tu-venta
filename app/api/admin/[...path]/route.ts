@@ -39,7 +39,7 @@ async function forward(
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: isRead ? undefined : await request.text(),
+        body: isRead ? undefined : (await request.text()) || undefined,
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -59,4 +59,4 @@ async function forward(
   }
 }
 
-export { forward as GET, forward as PATCH, forward as POST };
+export { forward as DELETE, forward as GET, forward as PATCH, forward as POST };

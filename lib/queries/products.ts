@@ -11,10 +11,9 @@ import {
   deleteProducts,
   getProduct,
   getProductsPage,
-  setProductActive,
   updateProduct,
-  uploadProductPhoto,
 } from "@/lib/api/products";
+import { uploadPhoto } from "@/lib/api/uploads";
 import { collectionKeys } from "@/lib/queries/collections";
 import { refresh } from "@/lib/queries/refresh";
 import type { ProductImageRef, ProductsQuery } from "@/lib/types/product";
@@ -73,7 +72,9 @@ const uploadPhotos = (
 ): Promise<ProductImageRef[]> =>
   Promise.all(
     photos.map(async ({ key, file }) =>
-      file ? { s3Key: await uploadProductPhoto(productId, file) } : { id: key },
+      file
+        ? { s3Key: await uploadPhoto("products", productId, file) }
+        : { id: key },
     ),
   );
 
@@ -122,7 +123,7 @@ export function useSetProductActive() {
   const onSuccess = useRefreshProducts();
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      setProductActive(id, isActive),
+      updateProduct(id, { isActive }),
     onSuccess,
   });
 }
@@ -131,11 +132,13 @@ export function useDeleteProducts() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteProducts,
-    onSuccess: (_, ids) => {
+    onSettled: (_, error, ids) => {
       // Se olvida la ficha en vez de recargarla: ya no existe.
-      ids.forEach((id) =>
-        queryClient.removeQueries({ queryKey: productKeys.detail(id) }),
-      );
+      if (!error) {
+        ids.forEach((id) =>
+          queryClient.removeQueries({ queryKey: productKeys.detail(id) }),
+        );
+      }
       return refresh(
         queryClient,
         productKeys.pages,

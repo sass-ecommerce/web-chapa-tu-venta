@@ -23,6 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { UPLOADS_ENABLED } from "@/lib/api/uploads";
 import { PHOTO_TYPES } from "@/lib/config/constants";
 import {
   useCreateCollection,
@@ -77,8 +78,8 @@ export function CollectionFormDialog({
             toast.success("Colección guardada");
             onClose();
           },
-          onError: () =>
-            toast.error("No se pudo guardar. Tus cambios siguen aquí."),
+          onError: ({ message }) =>
+            toast.error(message, { description: "Tus cambios siguen aquí." }),
         },
       );
       return;
@@ -97,8 +98,7 @@ export function CollectionFormDialog({
           onClose();
           router.push(`/collections/${id}`);
         },
-        onError: () =>
-          toast.error("No se pudo crear la colección. Inténtalo de nuevo."),
+        onError: ({ message }) => toast.error(message),
       },
     );
   };
@@ -127,7 +127,8 @@ export function CollectionFormDialog({
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          if (!saving) pickCover(event.dataTransfer.files[0]);
+          if (UPLOADS_ENABLED && !saving)
+            pickCover(event.dataTransfer.files[0]);
         }}
       >
         <DialogHeader>
@@ -212,15 +213,17 @@ export function CollectionFormDialog({
                       event.target.value = "";
                     }}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="bg-card"
-                    disabled={saving}
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    <ImagePlus /> {coverUrl ? "Cambiar foto" : "Elegir foto"}
-                  </Button>
+                  {UPLOADS_ENABLED && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="bg-card"
+                      disabled={saving}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <ImagePlus /> {coverUrl ? "Cambiar foto" : "Elegir foto"}
+                    </Button>
+                  )}
                   {coverUrl && (
                     <Button
                       type="button"
@@ -234,6 +237,8 @@ export function CollectionFormDialog({
                     </Button>
                   )}
                   <p className="text-muted-foreground text-xs">
+                    {!UPLOADS_ENABLED &&
+                      "Por ahora, la portada se elige desde la app. "}
                     Sin foto usamos un collage de sus productos, si hay al menos
                     4 con foto.
                   </p>
