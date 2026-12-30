@@ -1,4 +1,10 @@
-import { mockRequest } from "@/lib/mocks/mock-backend";
+import {
+  toProduct,
+  toProductsPage,
+  type ApiProduct,
+  type ApiProductsPage,
+} from "@/lib/adapters/product";
+import { apiRequest, isApiError, nullIfMissing } from "@/lib/api/client";
 import type {
   Product,
   ProductInput,
@@ -6,127 +12,49 @@ import type {
   ProductsPage,
   ProductsQuery,
 } from "@/lib/types/product";
-import { categoryTrail } from "@/lib/utils/category-tree";
+import { toQueryString } from "@/lib/utils/query-string";
 
-export const getProductsPage = ({
-  page,
-  limit,
-  name,
-  categoryId,
-  isActive,
-}: ProductsQuery): Promise<ProductsPage> =>
-  mockRequest((db) => {
-    const search = name?.trim().toLowerCase();
-    const matches = db.products.filter(
-      (product) =>
-        (!search || product.name.toLowerCase().includes(search)) &&
-        (!categoryId || product.categoryId === categoryId) &&
-        (isActive === undefined || product.isActive === isActive),
-    );
-    const start = (page - 1) * limit;
-    return {
-      products: matches.slice(start, start + limit),
-      meta: {
-        total: matches.length,
-        page,
-        limit,
-        totalPages: Math.ceil(matches.length / limit),
-      },
-    };
-  });
+/** Códigos de lambda-products-v1. */
+const NOT_FOUND = 10;
+const ERRORS = {
+  [NOT_FOUND]: "El producto ya no existe.",
+  13: "La categoría elegida ya no existe. Elige otra.",
+  14: "Una de las fotos ya no existe. Recarga la página.",
+};
+
+export const getProductsPage = async (
+  query: ProductsQuery,
+): Promise<ProductsPage> =>
+  toProductsPage(
+    await apiRequest<ApiProductsPage>(`/products${toQueryString(query)}`),
+  );
 
 /** Devuelve null si el producto no existe o se eliminó. */
-export const getProduct = (id: string): Promise<Product | null> =>
-  mockRequest((db) => {
-    const product = db.products.find((candidate) => candidate.id === id);
-    if (!product) return null;
-    return {
-      ...product,
-      categories: categoryTrail(db.categories, product.categoryId),
-    };
-  });
+export async function getProduct(id: string): Promise<Product | null> {
+  const product = await nullIfMissing(
+    apiRequest<ApiProduct>(`/products/${encodeURIComponent(id)}`),
+    NOT_FOUND,
+  );
+  return product && toProduct(product);
+}
 
-export const createProduct = (input: ProductInput): Promise<{ id: string }> =>
-  mockRequest((db) => {
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    db.products = [
-      {
-        ...input,
-        id,
-        tenantId: "4957d419-0000-4000-8000-000000000001",
-        description: input.description ?? undefined,
-        category: categoryTrail(db.categories, input.categoryId).at(-1),
-        images: [],
-        createdAt: now,
-        updatedAt: now,
-      },
-      ...db.products,
-    ];
-    return { id };
-  });
+export const createProduct = (body: ProductInput): Promise<{ id: string }> =>
+  apiRequest("/products", { method: "POST", body, errors: ERRORS });
 
-/** Sube una foto y devuelve la clave con la que se asocia al producto. */
-export const uploadProductPhoto = (
-  productId: string,
-  file: File,
-): Promise<string> =>
-  mockRequest((db) => {
-    const s3Key = `mock/${productId}/${crypto.randomUUID()}`;
-    db.uploads[s3Key] = URL.createObjectURL(file);
-    return s3Key;
-  });
+export const updateProduct = (id: string, body: ProductPatch): Promise<void> =>
+  apiRequest(`/products/${id}`, { method: "PATCH", body, errors: ERRORS });
 
-export const updateProduct = (
-  id: string,
-  { images, description, ...patch }: ProductPatch,
-): Promise<void> =>
-  mockRequest((db) => {
-    if (!db.products.some((product) => product.id === id)) {
-      throw new Error("El producto ya no existe.");
-    }
-    db.products = db.products.map((product) => {
-      if (product.id !== id) return product;
-      const categoryId = patch.categoryId ?? product.categoryId;
-      return {
-        ...product,
-        ...patch,
-        description:
-          description === undefined
-            ? product.description
-            : (description ?? undefined),
-        category: categoryTrail(db.categories, categoryId).at(-1) ?? null,
-        images: images
-          ? images.flatMap((ref, sortOrder) => {
-              const image =
-                "id" in ref
-                  ? product.images.find((saved) => saved.id === ref.id)
-                  : {
-                      id: crypto.randomUUID(),
-                      s3Key: ref.s3Key,
-                      url: db.uploads[ref.s3Key],
-                    };
-              return image
-                ? [{ ...image, sortOrder, isPrimary: sortOrder === 0 }]
-                : [];
-            })
-          : product.images,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-  });
-
-export const setProductActive = (
-  id: string,
-  isActive: boolean,
-): Promise<void> =>
-  mockRequest((db) => {
-    db.products = db.products.map((product) =>
-      product.id === id ? { ...product, isActive } : product,
-    );
-  });
-
-export const deleteProducts = (ids: string[]): Promise<void> =>
-  mockRequest((db) => {
-    db.products = db.products.filter((product) => !ids.includes(product.id));
-  });
+/**
+ * La API elimina de uno en uno. Si alguno falla, los demás igual se eliminan;
+ * al reintentar, los que ya no existen cuentan como eliminados.
+ */
+export async function deleteProducts(ids: string[]): Promise<void> {
+  const results = await Promise.allSettled(
+    ids.map((id) => apiRequest(`/products/${id}`, { method: "DELETE" })),
+  );
+  const failed = results.find(
+    (result) =>
+      result.status === "rejected" && !isApiError(result.reason, NOT_FOUND),
+  );
+  if (failed?.status === "rejected") throw failed.reason;
+}

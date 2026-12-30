@@ -5,8 +5,11 @@ export const PRODUCTS_PAGE_SIZE = 10;
 
 export const MAX_PRODUCT_PHOTOS = 6;
 
-/** Los formatos que acepta el almacenamiento y que todo navegador muestra. */
+/** Los formatos que todo navegador puede abrir. */
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Antes de reducirla: lo que se sube pesa mucho menos. */
+export const MAX_PHOTO_MB = 25;
 
 export const ATTRIBUTE_TYPES = [
   { key: "shoe_size", label: "Talla de zapatilla" },

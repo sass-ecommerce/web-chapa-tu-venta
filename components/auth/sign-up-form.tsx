@@ -15,15 +15,14 @@ import { SubmitButton } from "@/components/auth/submit-button";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/shared/text-field";
 import { FieldGroup } from "@/components/ui/field";
-import { signInWithGoogle, signUp } from "@/lib/api/auth";
+import { signUp } from "@/lib/api/auth";
+import { useGoogleSignIn } from "@/lib/hooks/use-google-sign-in";
 import { useAuthFlowStore } from "@/lib/stores/auth-flow-store";
-import { useSessionStore } from "@/lib/stores/session-store";
 import { focusFirstError } from "@/lib/utils/focus-first-error";
 import { signUpSchema } from "@/lib/validations/auth";
 
 export function SignUpForm() {
   const router = useRouter();
-  const setSession = useSessionStore((state) => state.setSession);
   const setEmail = useAuthFlowStore((state) => state.setEmail);
 
   const register = useMutation({
@@ -33,10 +32,7 @@ export function SignUpForm() {
       router.push("/verify-email");
     },
   });
-  const googleLogin = useMutation({
-    mutationFn: signInWithGoogle,
-    onSuccess: setSession,
-  });
+  const googleLogin = useGoogleSignIn();
   const busy = [register, googleLogin].some(
     (mutation) => mutation.isPending || mutation.isSuccess,
   );
@@ -106,7 +102,7 @@ export function SignUpForm() {
 
       <GoogleButton
         disabled={busy}
-        pending={googleLogin.isPending}
+        pending={googleLogin.isPending || googleLogin.isSuccess}
         onClick={() => googleLogin.mutate()}
       />
       <AuthFooter>

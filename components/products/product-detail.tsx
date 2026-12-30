@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { useDeleteProducts } from "@/lib/queries/products";
 import type { Product } from "@/lib/types/product";
 import { trailLabel } from "@/lib/utils/category-tree";
-import { formatDay } from "@/lib/utils/format";
 import { sortedImages } from "@/lib/utils/product-form";
 
 export function ProductDetail({ product }: { product: Product }) {
@@ -32,7 +31,7 @@ export function ProductDetail({ product }: { product: Product }) {
         toast.success("Producto eliminado");
         router.replace("/products");
       },
-      onError: () => toast.error("No se pudo eliminar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   return (
@@ -97,15 +96,6 @@ export function ProductDetail({ product }: { product: Product }) {
                 ))}
               </dl>
             </section>
-          )}
-
-          {product.createdAt && (
-            <p className="text-muted-foreground text-xs">
-              Creado el {formatDay(product.createdAt)}
-              {product.updatedAt &&
-                product.updatedAt !== product.createdAt &&
-                ` y editado el ${formatDay(product.updatedAt)}`}
-            </p>
           )}
         </div>
       </div>

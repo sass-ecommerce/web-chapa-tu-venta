@@ -15,11 +15,8 @@ import { SubmitButton } from "@/components/auth/submit-button";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextField } from "@/components/shared/text-field";
 import { FieldGroup } from "@/components/ui/field";
-import {
-  signIn,
-  signInWithGoogle,
-  UnconfirmedAccountError,
-} from "@/lib/api/auth";
+import { signIn, UnconfirmedAccountError } from "@/lib/api/auth";
+import { useGoogleSignIn } from "@/lib/hooks/use-google-sign-in";
 import { useAuthFlowStore } from "@/lib/stores/auth-flow-store";
 import { useSessionStore } from "@/lib/stores/session-store";
 import { focusFirstError } from "@/lib/utils/focus-first-error";
@@ -39,7 +36,7 @@ export function SignInForm() {
       router.push("/verify-email");
     },
   });
-  const googleLogin = useMutation({ mutationFn: signInWithGoogle, onSuccess });
+  const googleLogin = useGoogleSignIn();
   // isSuccess mantiene el formulario bloqueado mientras se abre el panel.
   const busy = [passwordLogin, googleLogin].some(
     (login) => login.isPending || login.isSuccess,
@@ -99,7 +96,7 @@ export function SignInForm() {
 
       <GoogleButton
         disabled={busy}
-        pending={googleLogin.isPending}
+        pending={googleLogin.isPending || googleLogin.isSuccess}
         onClick={() => googleLogin.mutate()}
       />
       <AuthFooter>

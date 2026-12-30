@@ -27,7 +27,7 @@ export function DeleteCategoryDialog({
         toast.success("Categoría eliminada");
         onClose();
       },
-      onError: () => toast.error("No se pudo eliminar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   return (

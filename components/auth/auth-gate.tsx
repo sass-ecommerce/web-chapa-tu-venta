@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { useSessionReady, useSessionStore } from "@/lib/stores/session-store";
+import { SessionError } from "@/components/shared/session-error";
+import { useSessionStore } from "@/lib/stores/session-store";
 
 /**
  * Lleva a cada quien a donde le toca: con tienda, al panel; con sesión y sin
@@ -12,8 +13,7 @@ import { useSessionReady, useSessionStore } from "@/lib/stores/session-store";
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const onRegisterStore = usePathname() === "/register-store";
-  const ready = useSessionReady();
-  const session = useSessionStore((state) => state.session);
+  const { status, session } = useSessionStore();
 
   const target = session?.tenant
     ? "/home"
@@ -24,8 +24,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         : null;
 
   useEffect(() => {
-    if (ready && target) router.replace(target);
-  }, [ready, target, router]);
+    if (status === "ready" && target) router.replace(target);
+  }, [status, target, router]);
+
+  if (status === "error") return <SessionError />;
 
   return children;
 }

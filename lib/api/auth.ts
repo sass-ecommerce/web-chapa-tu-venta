@@ -1,23 +1,16 @@
-import {
-  findAccount,
-  isRegistered,
-  saveAccount,
-} from "@/lib/mocks/mock-accounts";
-import {
-  MOCK_CODE,
-  MOCK_EMAILS,
-  MOCK_WRONG_PASSWORD,
-  mockSession,
-} from "@/lib/mocks/mock-session";
+import "@/lib/config/amplify-client";
+
+import * as cognito from "aws-amplify/auth";
+
+import { loadSession } from "@/lib/api/session";
 import type { Session } from "@/lib/types/session";
+import { toAuthError } from "@/lib/utils/auth-errors";
 import type {
   ResetPasswordValues,
   SignInValues,
   SignUpValues,
   VerifyEmailValues,
 } from "@/lib/validations/auth";
-
-const wait = () => new Promise((done) => setTimeout(done, 700));
 
 /** La cuenta existe, pero falta escribir el código que llegó al correo. */
 export class UnconfirmedAccountError extends Error {
@@ -26,79 +19,115 @@ export class UnconfirmedAccountError extends Error {
   }
 }
 
-const checkCode = (code: string) => {
-  if (code !== MOCK_CODE) {
-    throw new Error("El código no es correcto. Revísalo o pide uno nuevo.");
-  }
-};
+const ALREADY_CONFIRMED = "Esta cuenta ya está confirmada. Inicia sesión.";
 
 export async function signIn({
   email,
   password,
 }: SignInValues): Promise<Session> {
-  await wait();
-  if (password === MOCK_WRONG_PASSWORD) {
-    throw new Error(
-      "El correo o la contraseña no coinciden. Inténtalo otra vez.",
-    );
+  const step = await cognito
+    .signIn({ username: email, password })
+    .then(({ nextStep }) => nextStep.signInStep)
+    .catch((error: Error) => {
+      // Ya entró desde otra pestaña.
+      if (error.name === "UserAlreadyAuthenticatedException") return "DONE";
+      throw toAuthError(error);
+    });
+
+  if (step === "CONFIRM_SIGN_UP") throw new UnconfirmedAccountError();
+  if (step === "RESET_PASSWORD") {
+    throw toAuthError({ name: "PasswordResetRequiredException" });
   }
-  const account = findAccount(email);
-  if (account && !account.confirmed) throw new UnconfirmedAccountError();
-  return account?.session ?? mockSession(email);
+  if (step !== "DONE") throw toAuthError(null);
+
+  try {
+    const session = await loadSession();
+    if (session) return session;
+  } catch (error) {
+    // Sin los datos de la cuenta no se puede abrir el panel: que vuelva a entrar.
+    await signOut();
+    throw error;
+  }
+  throw toAuthError(null);
 }
 
-export async function signInWithGoogle(): Promise<Session> {
-  await wait();
-  const email = "lucia.google@demo.com";
-  return findAccount(email)?.session ?? mockSession(email);
-}
+/** Sale hacia Google; al volver, /auth/callback termina el inicio de sesión. */
+export const signInWithGoogle = (): Promise<void> =>
+  cognito.signInWithRedirect({ provider: "Google" }).catch((error) => {
+    throw toAuthError(error);
+  });
+
+/** Cierra solo esta sesión: la app sigue abierta. */
+export const signOut = (): Promise<void> =>
+  cognito.signOut().catch(() => undefined);
 
 export async function signUp({
   email,
+  password,
   firstName,
   lastName,
 }: SignUpValues): Promise<void> {
-  await wait();
-  if (email === MOCK_EMAILS.registeredWithGoogle) {
-    throw new Error(
-      "Este correo ya está registrado con Google. Usa “Continuar con Google”.",
-    );
-  }
-  if (isRegistered(email)) {
-    throw new Error("Ya existe una cuenta con este correo.");
-  }
-  saveAccount(email, {
-    confirmed: false,
-    session: { user: { email, firstName, lastName }, tenant: null },
-  });
+  await cognito
+    .signUp({
+      username: email,
+      password,
+      options: {
+        userAttributes: {
+          email,
+          given_name: firstName,
+          family_name: lastName,
+          name: `${firstName} ${lastName}`,
+        },
+      },
+    })
+    .catch((error) => {
+      throw toAuthError(error);
+    });
 }
 
 export async function confirmSignUp({
   email,
   code,
 }: VerifyEmailValues): Promise<void> {
-  await wait();
-  checkCode(code);
-  const account = findAccount(email);
-  if (account) saveAccount(email, { ...account, confirmed: true });
+  await cognito
+    .confirmSignUp({ username: email, confirmationCode: code })
+    .catch((error) => {
+      throw toAuthError(error, { NotAuthorizedException: ALREADY_CONFIRMED });
+    });
 }
 
 export async function resendCode(email: string): Promise<void> {
-  await wait();
   if (!email) throw new Error("Escribe tu correo.");
+  await cognito.resendSignUpCode({ username: email }).catch((error) => {
+    throw toAuthError(error, { InvalidParameterException: ALREADY_CONFIRMED });
+  });
 }
 
-/** No dice si el correo existe: así nadie puede averiguar quién tiene cuenta. */
+/** Cognito responde igual si el correo no existe: no revela quién tiene cuenta. */
 export async function requestPasswordReset(email: string): Promise<void> {
-  await wait();
-  if (email === MOCK_EMAILS.failingStore) {
-    throw new Error("No pudimos enviar el código. Inténtalo de nuevo.");
-  }
+  if (!email) throw new Error("Escribe tu correo.");
+  await cognito.resetPassword({ username: email }).catch((error) => {
+    const cannotReset =
+      "Esta cuenta no puede cambiar su contraseña. Si te registraste con Google, usa “Continuar con Google”.";
+    throw toAuthError(error, {
+      NotAuthorizedException: cannotReset,
+      InvalidParameterException: cannotReset,
+    });
+  });
 }
 
 export async function resetPassword({
+  email,
   code,
+  password,
 }: ResetPasswordValues): Promise<void> {
-  await wait();
-  checkCode(code);
+  await cognito
+    .confirmResetPassword({
+      username: email,
+      confirmationCode: code,
+      newPassword: password,
+    })
+    .catch((error) => {
+      throw toAuthError(error);
+    });
 }

@@ -33,8 +33,6 @@ export interface Product {
   categories?: ProductCategory[];
   images: ProductImage[];
   attributes?: ProductAttribute[];
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 /** Lo que acepta POST /admin/products. */

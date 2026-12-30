@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { PHOTO_TYPES, STORE_WEB_DOMAIN } from "@/lib/config/constants";
 import { useUpdateStoreLogo } from "@/lib/queries/account";
 import type { Tenant } from "@/lib/types/session";
+import { photoProblem } from "@/lib/utils/photo";
 import { shareLink } from "@/lib/utils/share-link";
 import { storeUrl } from "@/lib/utils/store-links";
 import { cn } from "@/lib/utils/utils";
@@ -21,15 +22,12 @@ export function StoreSection({ tenant }: { tenant: Tenant }) {
 
   const changeLogo = (file?: File | null) => {
     if (file === undefined) return;
-    if (file && !PHOTO_TYPES.includes(file.type)) {
-      toast.error("El logo debe ser una foto JPG, PNG o WebP.");
-      return;
-    }
+    const problem = file && photoProblem(file);
+    if (problem) return void toast.error(problem);
     logoMutation.mutate(file, {
       onSuccess: () =>
         toast.success(file ? "Logo actualizado" : "Logo quitado"),
-      onError: () =>
-        toast.error("No se pudo cambiar el logo. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
   };
 

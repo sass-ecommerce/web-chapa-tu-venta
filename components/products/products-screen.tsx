@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { CircleAlert, Package, Plus, SearchX } from "lucide-react";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { SelectionBar } from "@/components/products/selection-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { PRODUCTS_PAGE_SIZE } from "@/lib/config/constants";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useDeleteProducts, useProductsPage } from "@/lib/queries/products";
 import { useProductsStore } from "@/lib/stores/products-store";
 import { plural } from "@/lib/utils/format";
@@ -35,17 +36,20 @@ export function ProductsScreen() {
   const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
   const deleteMutation = useDeleteProducts();
 
+  const name = useDebouncedValue(search.trim());
   const query = useProductsPage({
     page,
     limit: PRODUCTS_PAGE_SIZE,
-    name: useDeferredValue(search) || undefined,
+    name: name || undefined,
     categoryId: categoryId ?? undefined,
     isActive: status === "all" ? undefined : status === "active",
   });
   const { data, isError, isPlaceholderData, refetch, isFetching } = query;
   const products = data?.products ?? [];
   const filtered = search !== "" || categoryId !== null || status !== "all";
-  const emptyStore = data?.meta.total === 0 && !filtered;
+  // Al quitar un filtro, por un momento siguen los resultados anteriores.
+  const emptyStore =
+    data?.meta.total === 0 && !filtered && name === "" && !isPlaceholderData;
 
   const confirmDelete = () =>
     deleteMutation.mutate(idsToDelete, {
@@ -62,7 +66,7 @@ export function ProductsScreen() {
             : `${idsToDelete.length} productos eliminados`,
         );
       },
-      onError: () => toast.error("No se pudo eliminar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   return (

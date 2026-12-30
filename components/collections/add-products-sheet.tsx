@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import {
   useAddCollectionProducts,
   useCollectionProductIds,
@@ -55,7 +56,7 @@ function ProductPicker({
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const included = useCollectionProductIds(collection.id);
-  const results = useProductSearch(useDeferredValue(search).trim());
+  const results = useProductSearch(useDebouncedValue(search.trim()));
   const addMutation = useAddCollectionProducts(collection.id);
   const products = results.data?.pages.flatMap((page) => page.products) ?? [];
 
@@ -76,7 +77,7 @@ function ProductPicker({
         );
         onDone();
       },
-      onError: () => toast.error("No se pudo agregar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   return (

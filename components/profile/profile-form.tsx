@@ -21,8 +21,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
     onSubmitInvalid: focusFirstError,
     onSubmit: ({ value }) =>
       updateProfile.mutate(profileSchema.parse(value), {
-        onSuccess: (session) => {
-          const { firstName, lastName } = session.user;
+        onSuccess: ({ firstName, lastName }) => {
           form.reset({ firstName, lastName });
           toast.success("Datos guardados");
         },

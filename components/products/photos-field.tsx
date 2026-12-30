@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MAX_PRODUCT_PHOTOS, PHOTO_TYPES } from "@/lib/config/constants";
 import type { ProductFormPhoto } from "@/lib/utils/product-form";
+import { photoProblem } from "@/lib/utils/photo";
 import { cn } from "@/lib/utils/utils";
 
 export function PhotosField({
@@ -60,11 +61,12 @@ export function PhotosField({
   }, []);
 
   const addFiles = (files: File[]) => {
-    const valid = files.filter((file) => PHOTO_TYPES.includes(file.type));
-    if (valid.length < files.length) {
-      toast.error("Solo se pueden subir fotos JPG, PNG o WebP.", {
+    const valid = files.filter((file) => !photoProblem(file));
+    const problems = files.flatMap((file) => photoProblem(file) ?? []);
+    for (const problem of new Set(problems)) {
+      toast.error(problem, {
         description: files
-          .filter((file) => !valid.includes(file))
+          .filter((file) => photoProblem(file) === problem)
           .map((file) => file.name)
           .join(", "),
       });
@@ -113,7 +115,7 @@ export function PhotosField({
     }
   };
 
-  const full = photos.length >= MAX_PRODUCT_PHOTOS;
+  const canAdd = photos.length < MAX_PRODUCT_PHOTOS;
 
   return (
     <div
@@ -187,7 +189,7 @@ export function PhotosField({
                 onMakeCover={() => move(index, 0)}
               />
             ))}
-            {!full && (
+            {canAdd && (
               <li className={cn(photos.length === 0 && "col-span-full")}>
                 <button
                   type="button"

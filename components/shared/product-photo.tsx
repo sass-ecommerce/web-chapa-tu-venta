@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ImageOff } from "lucide-react";
 
-import type { Product } from "@/lib/types/product";
+import type { Product, ProductImage } from "@/lib/types/product";
 import { cn } from "@/lib/utils/utils";
 
 /** Foto principal del producto en un cuadrado; sin foto, un hueco neutro. */
@@ -10,7 +10,9 @@ export function ProductPhoto({
   sizes,
   className,
 }: {
-  product: Pick<Product, "name" | "images">;
+  product: Pick<Product, "name"> & {
+    images: Pick<ProductImage, "url" | "isPrimary">[];
+  };
   sizes: string;
   className?: string;
 }) {

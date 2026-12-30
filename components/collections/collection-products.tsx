@@ -51,7 +51,7 @@ export function CollectionProducts({ id }: { id: string }) {
           },
         );
       },
-      onError: () => toast.error("No se pudo quitar. Inténtalo de nuevo."),
+      onError: ({ message }) => toast.error(message),
     });
 
   if (isError) {

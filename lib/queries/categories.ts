@@ -18,7 +18,8 @@ export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createCategory,
-    onSuccess: () => refresh(queryClient, categoryKeys.all),
+    // También si falla: puede que otra persona haya cambiado las categorías.
+    onSettled: () => refresh(queryClient, categoryKeys.all),
   });
 }
 
@@ -31,15 +32,15 @@ function useRefreshWithProducts() {
 }
 
 export function useRenameCategory() {
-  const onSuccess = useRefreshWithProducts();
+  const onSettled = useRefreshWithProducts();
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       renameCategory(id, name),
-    onSuccess,
+    onSettled,
   });
 }
 
 export function useDeleteCategory() {
-  const onSuccess = useRefreshWithProducts();
-  return useMutation({ mutationFn: deleteCategory, onSuccess });
+  const onSettled = useRefreshWithProducts();
+  return useMutation({ mutationFn: deleteCategory, onSettled });
 }

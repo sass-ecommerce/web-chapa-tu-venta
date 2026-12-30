@@ -3,15 +3,7 @@ const price = new Intl.NumberFormat("es-PE", {
   maximumFractionDigits: 2,
 });
 
-const day = new Intl.DateTimeFormat("es-PE", {
-  day: "numeric",
-  month: "short",
-  timeZone: "America/Lima",
-});
-
 export const formatPrice = (value: number) => `S/ ${price.format(value)}`;
-
-export const formatDay = (iso: string) => day.format(new Date(iso));
 
 export const plural = (count: number, one: string, many: string) =>
   `${count.toLocaleString("es-PE")} ${count === 1 ? one : many}`;

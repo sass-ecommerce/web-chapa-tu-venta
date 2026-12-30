@@ -23,6 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { UploadProgress } from "@/components/shared/upload-progress";
 import { PHOTO_TYPES } from "@/lib/config/constants";
 import {
   useCreateCollection,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/queries/collections";
 import type { Collection } from "@/lib/types/collection";
 import { focusFirstError } from "@/lib/utils/focus-first-error";
+import { photoProblem } from "@/lib/utils/photo";
 import { collectionSchema } from "@/lib/validations/collection";
 
 /** Crea una colección o, si recibe una, cambia su nombre y su portada. */
@@ -45,6 +47,7 @@ export function CollectionFormDialog({
   const createMutation = useCreateCollection();
   const updateMutation = useUpdateCollection();
   const saving = createMutation.isPending || updateMutation.isPending;
+  const { progress, cancel } = collection ? updateMutation : createMutation;
 
   const fileInput = useRef<HTMLInputElement>(null);
   const [cover, setCover] = useState<CoverChange>(undefined);
@@ -77,8 +80,8 @@ export function CollectionFormDialog({
             toast.success("Colección guardada");
             onClose();
           },
-          onError: () =>
-            toast.error("No se pudo guardar. Tus cambios siguen aquí."),
+          onError: ({ message }) =>
+            toast.error(message, { description: "Tus cambios siguen aquí." }),
         },
       );
       return;
@@ -97,18 +100,15 @@ export function CollectionFormDialog({
           onClose();
           router.push(`/collections/${id}`);
         },
-        onError: () =>
-          toast.error("No se pudo crear la colección. Inténtalo de nuevo."),
+        onError: ({ message }) => toast.error(message),
       },
     );
   };
 
   const pickCover = (file?: File) => {
     if (!file) return;
-    if (!PHOTO_TYPES.includes(file.type)) {
-      toast.error("La portada debe ser una foto JPG, PNG o WebP.");
-      return;
-    }
+    const problem = photoProblem(file);
+    if (problem) return void toast.error(problem);
     setCover(file);
     setLocalUrl(URL.createObjectURL(file));
   };
@@ -243,9 +243,17 @@ export function CollectionFormDialog({
           </FieldGroup>
         </form>
 
+        {progress !== null && (
+          <UploadProgress label="Subiendo portada…" value={progress} />
+        )}
+
         <DialogFooter>
-          <Button variant="outline" disabled={saving} onClick={onClose}>
-            Cancelar
+          <Button
+            variant="outline"
+            disabled={saving && progress === null}
+            onClick={progress === null ? onClose : cancel}
+          >
+            {progress === null ? "Cancelar" : "Cancelar subida"}
           </Button>
           <Button
             type="submit"
