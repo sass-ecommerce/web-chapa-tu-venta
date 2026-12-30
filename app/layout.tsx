@@ -24,7 +24,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // El de proxy.ts: sin él, el navegador bloquea el script que aplica el tema.
+  // El de middleware.ts: sin él, el navegador bloquea el script que aplica el tema.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (

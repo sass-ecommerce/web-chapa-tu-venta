@@ -23,7 +23,7 @@ npm run format:check  # Prettier (verifica)
 
 Usa el mismo user pool de Cognito que la app, con su propio app client (`ctv-web-client-<env>`, en `ctv-infraestructura-aws`). Amplify corre en el navegador y guarda la sesión en cookies:
 
-- `proxy.ts`: sin sesión, las páginas del panel llevan a `/sign-in`. También define qué scripts pueden correr (Content-Security-Policy).
+- `middleware.ts`: sin sesión, las páginas del panel llevan a `/sign-in`. También define qué scripts pueden correr (Content-Security-Policy).
 - `app/api/admin/[...path]`: lleva las llamadas a `/admin` de la API única y les agrega el token. Quien valida el token es la API.
 - `/auth/callback`: vuelta del login con Google. Cada dirección nueva del panel se agrega antes en el app client.
 

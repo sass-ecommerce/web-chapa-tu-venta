@@ -32,8 +32,12 @@ const contentSecurityPolicy = (nonce: string) => {
   ].join("; ");
 };
 
-/** Sin sesión, las páginas del panel llevan a iniciar sesión. */
-export async function proxy(request: NextRequest) {
+/**
+ * Sin sesión, las páginas del panel llevan a iniciar sesión. Next 16 llama
+ * proxy.ts a este archivo; se usa middleware.ts, igual que la tienda pública,
+ * porque es lo que ya funciona en Amplify Hosting.
+ */
+export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const policy = contentSecurityPolicy(nonce);
 
