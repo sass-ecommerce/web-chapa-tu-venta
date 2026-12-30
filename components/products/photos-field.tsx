@@ -24,9 +24,9 @@ import { ImageOff, ImagePlus, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { UPLOADS_ENABLED } from "@/lib/api/uploads";
 import { MAX_PRODUCT_PHOTOS, PHOTO_TYPES } from "@/lib/config/constants";
 import type { ProductFormPhoto } from "@/lib/utils/product-form";
+import { photoProblem } from "@/lib/utils/photo";
 import { cn } from "@/lib/utils/utils";
 
 export function PhotosField({
@@ -61,11 +61,12 @@ export function PhotosField({
   }, []);
 
   const addFiles = (files: File[]) => {
-    const valid = files.filter((file) => PHOTO_TYPES.includes(file.type));
-    if (valid.length < files.length) {
-      toast.error("Solo se pueden subir fotos JPG, PNG o WebP.", {
+    const valid = files.filter((file) => !photoProblem(file));
+    const problems = files.flatMap((file) => photoProblem(file) ?? []);
+    for (const problem of new Set(problems)) {
+      toast.error(problem, {
         description: files
-          .filter((file) => !valid.includes(file))
+          .filter((file) => photoProblem(file) === problem)
           .map((file) => file.name)
           .join(", "),
       });
@@ -114,7 +115,7 @@ export function PhotosField({
     }
   };
 
-  const canAdd = UPLOADS_ENABLED && photos.length < MAX_PRODUCT_PHOTOS;
+  const canAdd = photos.length < MAX_PRODUCT_PHOTOS;
 
   return (
     <div
@@ -122,7 +123,7 @@ export function PhotosField({
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
-        setDropping(UPLOADS_ENABLED && !disabled);
+        setDropping(!disabled);
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -133,8 +134,7 @@ export function PhotosField({
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
         setDropping(false);
-        if (UPLOADS_ENABLED && !disabled)
-          addFiles([...event.dataTransfer.files]);
+        if (!disabled) addFiles([...event.dataTransfer.files]);
       }}
     >
       <input

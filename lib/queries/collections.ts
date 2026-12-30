@@ -15,8 +15,8 @@ import {
   removeCollectionProducts,
   updateCollection,
 } from "@/lib/api/collections";
-import { uploadPhoto } from "@/lib/api/uploads";
 import { PRODUCTS_PAGE_SIZE } from "@/lib/config/constants";
+import { usePhotoUploads } from "@/lib/hooks/use-photo-uploads";
 import { refresh } from "@/lib/queries/refresh";
 import type { CollectionPatch } from "@/lib/types/collection";
 
@@ -61,16 +61,20 @@ export const useCollectionProductIds = (id: string) =>
 /** Lo que se eligió en el formulario: otra foto, quitarla o no tocarla. */
 export type CoverChange = File | null | undefined;
 
-const saveChanges = async (
-  id: string,
-  patch: CollectionPatch,
-  cover: CoverChange,
-) => {
-  const coverImageKey = cover
-    ? await uploadPhoto("collections", id, cover)
-    : cover;
-  await updateCollection(id, { ...patch, coverImageKey });
-};
+function useSaveCollection() {
+  const { upload, ...uploads } = usePhotoUploads();
+  const save = async (
+    id: string,
+    patch: CollectionPatch,
+    cover: CoverChange,
+  ) => {
+    const coverImageKey = cover
+      ? (await upload([cover], { folder: "collections", id }))[0]
+      : cover;
+    await updateCollection(id, { ...patch, coverImageKey });
+  };
+  return { ...uploads, save };
+}
 
 function useRefreshCollections() {
   const queryClient = useQueryClient();
@@ -79,7 +83,8 @@ function useRefreshCollections() {
 
 export function useCreateCollection() {
   const onSuccess = useRefreshCollections();
-  return useMutation({
+  const { save, ...uploads } = useSaveCollection();
+  const mutation = useMutation({
     mutationFn: async ({
       name,
       cover,
@@ -91,7 +96,7 @@ export function useCreateCollection() {
       // Ya existe: si falla la portada no se trata como error, porque
       // reintentar la crearía dos veces.
       try {
-        if (cover) await saveChanges(id, {}, cover);
+        if (cover) await save(id, {}, cover);
         return { id, coverFailed: false };
       } catch {
         return { id, coverFailed: true };
@@ -99,11 +104,13 @@ export function useCreateCollection() {
     },
     onSuccess,
   });
+  return { ...mutation, ...uploads };
 }
 
 export function useUpdateCollection() {
   const onSuccess = useRefreshCollections();
-  return useMutation({
+  const { save, ...uploads } = useSaveCollection();
+  const mutation = useMutation({
     mutationFn: ({
       id,
       name,
@@ -112,9 +119,10 @@ export function useUpdateCollection() {
       id: string;
       name: string;
       cover: CoverChange;
-    }) => saveChanges(id, { name }, cover),
+    }) => save(id, { name }, cover),
     onSuccess,
   });
+  return { ...mutation, ...uploads };
 }
 
 export function useDeleteCollections() {

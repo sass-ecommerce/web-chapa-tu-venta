@@ -21,6 +21,10 @@ export class ApiError extends Error {
   }
 }
 
+/** La API respondió que no: repetir la misma llamada no cambia nada. */
+export const isRejection = (error: unknown) =>
+  error instanceof ApiError && error.status >= 400 && error.status < 500;
+
 export const isApiError = (error: unknown, code: number) =>
   error instanceof ApiError && error.code === code;
 

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { Session, SessionUser } from "@/lib/types/session";
+import type { Session, SessionUser, Tenant } from "@/lib/types/session";
 
 interface SessionState {
   /** loading hasta saber si alguien inició sesión en este navegador. */
@@ -9,6 +9,7 @@ interface SessionState {
   setStatus: (status: SessionState["status"]) => void;
   setSession: (session: Session | null) => void;
   setUser: (user: SessionUser) => void;
+  setTenant: (tenant: Tenant) => void;
 }
 
 /**
@@ -22,6 +23,10 @@ export const useSessionStore = create<SessionState>()((set) => ({
   setSession: (session) => set({ status: "ready", session }),
   setUser: (user) =>
     set((state) => ({ session: state.session && { ...state.session, user } })),
+  setTenant: (tenant) =>
+    set((state) => ({
+      session: state.session && { ...state.session, tenant },
+    })),
 }));
 
 /** false en el servidor y hasta saber si hay una sesión. */

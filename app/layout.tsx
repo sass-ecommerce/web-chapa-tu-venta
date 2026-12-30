@@ -40,7 +40,7 @@ export default async function RootLayout({
               <TooltipProvider>{children}</TooltipProvider>
             </SessionProvider>
           </QueryProvider>
-          <Toaster position="bottom-center" />
+          <Toaster position="top-center" />
         </ThemeProvider>
       </body>
     </html>

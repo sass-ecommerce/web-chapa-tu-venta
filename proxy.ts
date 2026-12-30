@@ -24,7 +24,7 @@ const contentSecurityPolicy = (nonce: string) => {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devOnly}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
-    `connect-src 'self' ${COGNITO_API} https://${COGNITO_DOMAIN}`,
+    `connect-src 'self' ${COGNITO_API} https://${COGNITO_DOMAIN} ${process.env.UPLOADS_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

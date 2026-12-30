@@ -16,6 +16,7 @@ import {
 import { PhotosField } from "@/components/products/photos-field";
 import { ProductPreview } from "@/components/products/product-preview";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { UploadProgress } from "@/components/shared/upload-progress";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -33,7 +34,6 @@ import {
 } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { UPLOADS_ENABLED } from "@/lib/api/uploads";
 import { MAX_PRODUCT_PHOTOS } from "@/lib/config/constants";
 import { useLeaveGuard } from "@/lib/hooks/use-leave-guard";
 import { useCategories } from "@/lib/queries/categories";
@@ -82,7 +82,10 @@ export function ProductForm({ product }: { product?: Product }) {
   const saving = [createMutation, updateMutation].some(
     (mutation) => mutation.isPending || mutation.isSuccess,
   );
-  const guard = useLeaveGuard(changes.length > 0 && !saving);
+  const { progress, cancel } = product ? updateMutation : createMutation;
+  const uploading = progress !== null;
+  const { createdId } = createMutation;
+  const guard = useLeaveGuard(changes.length > 0 && (!saving || uploading));
 
   const save = (value: ProductFormValues) => {
     if (product) {
@@ -100,17 +103,9 @@ export function ProductForm({ product }: { product?: Product }) {
       return;
     }
     createMutation.mutate(value, {
-      onSuccess: ({ id, photosFailed }) => {
-        if (photosFailed) {
-          toast.warning("El producto se creó, pero sin fotos.", {
-            description: "Agrégalas otra vez y guarda.",
-          });
-        } else {
-          toast.success("Producto creado");
-        }
-        guard.leave(() =>
-          router.replace(`/products/${id}${photosFailed ? "/edit" : ""}`),
-        );
+      onSuccess: ({ id }) => {
+        toast.success("Producto creado");
+        guard.leave(() => router.replace(`/products/${id}`));
       },
       onError: ({ message }) => toast.error(message),
     });
@@ -238,11 +233,7 @@ export function ProductForm({ product }: { product?: Product }) {
 
           <FormSection
             title="Fotos"
-            hint={
-              UPLOADS_ENABLED
-                ? `${values.photos.length} de ${MAX_PRODUCT_PHOTOS}. La primera es la portada; arrástralas para ordenarlas.`
-                : `Por ahora, las fotos se agregan desde la app.${values.photos.length > 0 ? " Aquí puedes ordenarlas o quitarlas." : ""}`
-            }
+            hint={`${values.photos.length} de ${MAX_PRODUCT_PHOTOS}. La primera es la portada; arrástralas para ordenarlas.`}
             changed={changed("images")}
           >
             <form.Field name="photos">
@@ -364,6 +355,15 @@ export function ProductForm({ product }: { product?: Product }) {
               <p className="text-destructive font-semibold">
                 Revisa los campos marcados
               </p>
+            ) : uploading ? (
+              <UploadProgress label="Subiendo fotos…" value={progress} />
+            ) : createdId && !saving ? (
+              <>
+                <p className="font-semibold">Faltan las fotos</p>
+                <p className="text-muted-foreground text-xs">
+                  El producto ya se creó. Reintenta para completarlo.
+                </p>
+              </>
             ) : (
               product && (
                 <>
@@ -377,7 +377,11 @@ export function ProductForm({ product }: { product?: Product }) {
               )
             )}
           </div>
-          {product ? (
+          {uploading ? (
+            <Button type="button" variant="ghost" size="lg" onClick={cancel}>
+              Cancelar subida
+            </Button>
+          ) : product ? (
             <Button
               type="button"
               variant="ghost"
@@ -389,7 +393,9 @@ export function ProductForm({ product }: { product?: Product }) {
             </Button>
           ) : (
             <Button asChild variant="ghost" size="lg">
-              <Link href="/products">Cancelar</Link>
+              <Link href={createdId ? `/products/${createdId}` : "/products"}>
+                {createdId ? "Seguir sin fotos" : "Cancelar"}
+              </Link>
             </Button>
           )}
           <Button
@@ -404,7 +410,9 @@ export function ProductForm({ product }: { product?: Product }) {
                 : "Guardar"
               : saving
                 ? "Creando…"
-                : "Crear producto"}
+                : createdId
+                  ? "Reintentar"
+                  : "Crear producto"}
           </Button>
         </div>
       )}
@@ -417,7 +425,9 @@ export function ProductForm({ product }: { product?: Product }) {
         description={
           product
             ? `Se perderán los cambios en ${describeChanges(changes)}.`
-            : "Este producto todavía no se ha creado y perderás lo que escribiste."
+            : createdId
+              ? "El producto ya se creó, pero sus fotos no se guardarán."
+              : "Este producto todavía no se ha creado y perderás lo que escribiste."
         }
         onCancel={guard.cancelLeave}
         onConfirm={guard.confirmLeave}

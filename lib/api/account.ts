@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from "@/lib/api/client";
 import { loadSession, toSessionUser } from "@/lib/api/session";
-import type { Session, SessionUser } from "@/lib/types/session";
+import type { Session, SessionUser, Tenant } from "@/lib/types/session";
 import type { ProfileValues, StoreValues } from "@/lib/validations/account";
 
 /** Códigos de lambda-tenants-v1. */
@@ -31,3 +31,7 @@ export async function createStore(
   );
   return loadSession();
 }
+
+/** PATCH /admin/tenants/me. `null` quita el logo. */
+export const updateStoreLogo = (logoKey: string | null): Promise<Tenant> =>
+  apiRequest("/tenants/me", { method: "PATCH", body: { logoKey } });
